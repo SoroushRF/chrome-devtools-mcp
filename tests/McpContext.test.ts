@@ -1037,6 +1037,33 @@ describe('McpContext', () => {
       await running;
     });
 
+    it('disposes the queue for an unselected page on close', async () => {
+      const browser = createBrowser();
+      browser.targets.returns([
+        createMockPuppeteerTarget(),
+        createMockPuppeteerTarget(),
+      ]);
+      sinon.stub(McpPage.prototype, 'init').resolves();
+      const context = createLazyContext(async () => browser);
+      await context.ensureBrowser();
+      const [, second] = context.getPages();
+      const queue = context.pageTaskQueue(second.id);
+
+      let waiting: Promise<void>;
+      {
+        using holder = await context.taskQueue.scheduleTask();
+        waiting = assert.rejects(
+          queue.scheduleTask().then(guard => guard[Symbol.dispose]()),
+          {message: `Page ${second.id} is closed.`},
+        );
+        await context.closePage(second.id);
+      }
+
+      await waiting;
+      assert.strictEqual(context.pageTaskQueue(second.id), context.taskQueue);
+      context.dispose();
+    });
+
     it('does not connect until ensureBrowser() is called', async () => {
       const browser = createBrowser();
       const getBrowser = sinon.stub<[], Promise<Browser>>().resolves(browser);

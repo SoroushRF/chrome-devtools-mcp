@@ -641,6 +641,7 @@ export class McpContext implements Context, BrowserlessContext {
       throw new Error(CLOSE_PAGE_ERROR);
     }
     this.#mcpPages.delete(page.target);
+    this.#disposePageTaskQueue(pageId);
     await page.close();
   }
 
@@ -804,10 +805,14 @@ export class McpContext implements Context, BrowserlessContext {
 
   #disposeMcpPage(mcpPage: McpPage): void {
     mcpPage.dispose();
+    this.#disposePageTaskQueue(mcpPage.id);
+  }
+
+  #disposePageTaskQueue(pageId: number): void {
     this.#pageTaskQueues
-      .get(mcpPage.id)
-      ?.dispose(new Error(`Page ${mcpPage.id} is closed.`));
-    this.#pageTaskQueues.delete(mcpPage.id);
+      .get(pageId)
+      ?.dispose(new Error(`Page ${pageId} is closed.`));
+    this.#pageTaskQueues.delete(pageId);
   }
 
   isPageSelected(page: McpPage): boolean {
