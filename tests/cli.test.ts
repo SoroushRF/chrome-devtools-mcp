@@ -1747,7 +1747,8 @@ describe('cli command strings', () => {
 });
 
 describe('cli command parsing', () => {
-  const mockCommands: typeof commands = {
+  const toolCommands: typeof commands = {
+    ...commands,
     allow_empty_array: {
       description: 'Command whose required array arg allows empty arrays',
       category: 'Test',
@@ -1794,7 +1795,7 @@ describe('cli command parsing', () => {
 
   function parseToolCommand(rawArgs: string[]): Record<string, unknown> {
     const {argv: cliArgs, restore} = shieldLiteralArgs(rawArgs, commandName => {
-      const commandDef = mockCommands[commandName];
+      const commandDef = toolCommands[commandName];
       return commandDef ? getCommandArgSpec(commandDef.args) : undefined;
     });
 
@@ -1807,7 +1808,7 @@ describe('cli command parsing', () => {
         throw err ?? new Error(msg);
       });
 
-    for (const [commandName, commandDef] of Object.entries(mockCommands)) {
+    for (const [commandName, commandDef] of Object.entries(toolCommands)) {
       const {command, usage} = buildCommand(commandName, commandDef.args);
       parser.command(
         command,
@@ -1869,6 +1870,31 @@ describe('cli command parsing', () => {
       () => parseToolCommand(['require_non_empty_array', '2']),
       /Not enough non-option arguments/,
     );
+  });
+
+  it('keeps numeric-looking upload_file paths as strings', () => {
+    const {filePaths} = parseToolCommand([
+      'upload_file',
+      '1',
+      '1_1',
+      '123',
+      '007',
+      '1e3',
+    ]);
+    assert.deepStrictEqual(filePaths, ['123', '007', '1e3']);
+  });
+
+  it('keeps numeric-looking evaluate_script --args values as strings', () => {
+    const {args} = parseToolCommand([
+      'evaluate_script',
+      '(...els) => els.length',
+      '--pageId=1',
+      '--args',
+      '123',
+      '007',
+      '1e3',
+    ]);
+    assert.deepStrictEqual(args, ['123', '007', '1e3']);
   });
 });
 

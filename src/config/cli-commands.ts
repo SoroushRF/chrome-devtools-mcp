@@ -64,6 +64,7 @@ export function registerCommandArgs(
       };
       if (opt.type === 'array') {
         options.array = true;
+        options.type = 'string';
       } else {
         options.type = toYargsScalarType(opt.type);
       }
@@ -78,6 +79,7 @@ export function registerCommandArgs(
       const options: Options = {
         describe: opt.description,
         type: opt.type === 'array' ? 'array' : toYargsScalarType(opt.type),
+        string: opt.type === 'array',
       };
       if (opt.default !== undefined) {
         // Document the default in --help without populating argv, so the
